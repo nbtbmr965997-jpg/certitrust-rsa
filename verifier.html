@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CertiTrust RSA | HR Verification Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --primary: #2563eb; --green: #059669; --green-bg: #ecfdf5; --red: #dc2626; --red-bg: #fef2f2; --amber: #b45309; --amber-bg: #fffbeb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Inter', system-ui, sans-serif; background: linear-gradient(135deg, #f0f4ff 0%, #f8fafc 50%, #eef2ff 100%); color: var(--ink); min-height: 100vh; }
+    .topbar { background: rgba(15, 23, 42, 0.96); color: #fff; padding: 15px 6%; display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #3b82f6, #06b6d4); display: grid; place-items: center; font-weight: 800; font-size: 18px; }
+    .brand h1 { margin: 0; font-size: 16px; }
+    .brand p { margin: 2px 0 0; font-size: 11px; color: #94a3b8; }
+    .nav-btn { color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 600; padding: 8px 13px; border-radius: 8px; }
+    .nav-btn.active { background: rgba(59,130,246,0.22); color: #60a5fa; border: 1px solid rgba(96,165,250,0.35); }
+    main { width: min(1160px, 92%); margin: 32px auto 60px; }
+    .hero { margin-bottom: 22px; }
+    .badge { display: inline-flex; background: #e0e7ff; color: #3730a3; font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 999px; text-transform: uppercase; }
+    .hero h2 { margin: 10px 0 6px; font-size: clamp(24px, 4vw, 32px); }
+    .hero p { margin: 0; color: var(--muted); font-size: 14px; max-width: 720px; }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr); gap: 24px; align-items: start; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 26px; box-shadow: 0 12px 35px rgba(15, 23, 42, 0.06); }
+    .card h3 { margin: 0 0 6px; font-size: 18px; }
+    .lookup-bar { display: flex; gap: 8px; margin-bottom: 16px; }
+    .lookup-bar input { flex: 1; }
+    .upload-box { border: 2px dashed #93c5fd; background: #f8fbff; border-radius: 14px; padding: 16px; text-align: center; }
+    .upload-btn { display: inline-block; background: var(--primary); color: #fff; padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 6px; }
+    input[type="file"] { display: none; }
+    .file-name { font-size: 12px; color: var(--primary); margin-top: 8px; font-weight: 600; }
+
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+    .field { margin-bottom: 10px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 5px; }
+    .req { color: #dc2626; }
+    input[type="text"], input[type="date"], input[type="number"], textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px;
+      font-size: 14px; font-family: inherit; background: #f8fafc; outline: none;
+    }
+    textarea { font-family: ui-monospace, monospace; font-size: 11px; min-height: 60px; resize: vertical; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    button { border: 0; border-radius: 9px; padding: 11px 16px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .btn-verify { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; flex: 1; }
+    .btn-lookup { background: #0f172a; color: #fff; }
+    .btn-tamper { background: #fef2f2; color: var(--red); border: 1px solid #fecaca; }
+    .btn-reset { background: #f1f5f9; color: #475569; }
+
+    .result { display: none; margin-top: 18px; padding: 18px; border-radius: 12px; }
+    .result.valid { display: block; background: var(--green-bg); border: 1px solid #6ee7b7; }
+    .result.revoked { display: block; background: var(--amber-bg); border: 1px solid #fcd34d; }
+    .result.invalid { display: block; background: var(--red-bg); border: 1px solid #fca5a5; }
+    .result h4 { margin: 0 0 6px; font-size: 16px; }
+    .result.valid h4 { color: var(--green); }
+    .result.revoked h4 { color: var(--amber); }
+    .result.invalid h4 { color: var(--red); }
+    .tamper-table { width: 100%; border-collapse: collapse; margin-top: 12px; background: #fff; border-radius: 8px; overflow: hidden; font-size: 12px; }
+    .tamper-table th, .tamper-table td { padding: 8px 10px; border: 1px solid #fecaca; text-align: left; }
+    .tamper-table th { background: #fee2e2; color: #991b1b; }
+    .hash-pill { display: block; margin-top: 10px; padding: 7px 10px; background: rgba(255,255,255,0.85); border-radius: 6px; font-family: ui-monospace, monospace; font-size: 11px; word-break: break-all; }
+
+    .step { display: flex; gap: 10px; margin-top: 14px; font-size: 13px; color: #475569; line-height: 1.5; }
+    .step-num { flex: 0 0 24px; height: 24px; border-radius: 50%; background: #dbeafe; color: #1d4ed8; display: grid; place-items: center; font-weight: 800; font-size: 12px; }
+    footer { text-align: center; font-size: 12px; color: #64748b; padding: 20px; }
+    @media (max-width: 820px) { .layout, .field-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">✓</div>
+      <div><h1>CertiTrust RSA</h1><p>Public HR Verification Desk</p></div>
+    </div>
+    <div>
+      {% if is_admin %}
+        <a href="/" class="nav-btn">← Issue Portal</a>
+        <a href="/admin" class="nav-btn">Audit &amp; Revocation</a>
+      {% else %}
+        <a href="/login" class="nav-btn">Admin Login</a>
+      {% endif %}
+      <a href="/verify-page" class="nav-btn active">Verifier Portal</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <span class="badge">🔍 RSA-2048 • Tamper Localization • Revocation Check</span>
+      <h2>Verify Certificate Authenticity</h2>
+      <p>Checks the <strong>RSA-2048 Public Key signature</strong>, verifies against the <strong>Revocation Registry</strong>, and pinpoints the exact altered field if tampered.</p>
+    </div>
+
+    <div class="layout">
+      <section class="card">
+        <h3>1. Quick Lookup by Certificate ID (QR Target)</h3>
+        <div class="lookup-bar">
+          <input type="text" id="lookupId" placeholder="Enter Certificate ID (e.g. CERT-2026-0001)" />
+          <button type="button" class="btn-lookup" onclick="lookupCertificate()">Fetch &amp; Verify</button>
+        </div>
+
+        <div class="upload-box">
+          <strong>OR Upload Signed Certificate (.json)</strong><br/>
+          <label for="certificateFile" class="upload-btn">Choose JSON File</label>
+          <input id="certificateFile" type="file" accept=".json,application/json" />
+          <div class="file-name" id="fileName">No file selected</div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field"><label for="cert_id">Certificate ID <span class="req">*</span></label><input id="cert_id" type="text" /></div>
+          <div class="field"><label for="issue_date">Issue Date <span class="req">*</span></label><input id="issue_date" type="date" /></div>
+          <div class="field"><label for="studentName">Student Name <span class="req">*</span></label><input id="studentName" type="text" /></div>
+          <div class="field"><label for="registerNo">Register Number <span class="req">*</span></label><input id="registerNo" type="text" /></div>
+          <div class="field"><label for="department">Department <span class="req">*</span></label><input id="department" type="text" /></div>
+          <div class="field"><label for="cgpa">CGPA (0.00 – 10.00) <span class="req">*</span></label><input id="cgpa" type="number" min="0" max="10" step="0.01" /></div>
+        </div>
+
+        <div class="field">
+          <label for="signature">RSA-2048 Digital Signature (Base64) <span class="req">*</span></label>
+          <textarea id="signature"></textarea>
+        </div>
+
+        <div class="actions">
+          <button class="btn-verify" id="verifyBtn" type="button">🛡️ Verify with RSA Public Key</button>
+          <button class="btn-tamper" id="tamperBtn" type="button">⚠ Tamper CGPA for Demo</button>
+          <button class="btn-reset" id="resetBtn" type="button">Reset</button>
+        </div>
+
+        <div id="resultBox" class="result" role="status" aria-live="polite"></div>
+      </section>
+
+      <aside class="card">
+        <h3>Key Security Features</h3>
+        <div class="step"><div class="step-num">1</div><div><strong>Core RSA-2048 Preserved</strong><br />Private key signs SHA-256 hash; Public key verifies every field cryptographically.</div></div>
+        <div class="step"><div class="step-num">2</div><div><strong>Instant Tamper Localization</strong><br />Shows a side-by-side table of the <em>exact field</em> altered (e.g., CGPA 8.20 → 9.80).</div></div>
+        <div class="step"><div class="step-num">3</div><div><strong>Revocation Registry</strong><br />Flags cancelled certificates even if their RSA signature is mathematically valid.</div></div>
+        <div class="step"><div class="step-num">4</div><div><strong>Real-Time Audit Log</strong><br />Every check is logged with timestamp, verdict, and tampered field details in Admin Dashboard.</div></div>
+      </aside>
+    </div>
+  </main>
+
+  <footer>CertiTrust RSA • Tamper-Localized Academic Credential Verification</footer>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function showResult(verdict, heading, message, hashVal, tamperedFields = []) {
+      const box = $("resultBox");
+      box.className = "result " + (verdict === "VALID" ? "valid" : verdict === "REVOKED" ? "revoked" : "invalid");
+      let tableHtml = "";
+      if (tamperedFields && tamperedFields.length > 0) {
+        tableHtml = `<table class="tamper-table"><thead><tr><th>Altered Field</th><th>Original Record</th><th>Submitted (Fake)</th></tr></thead><tbody>` +
+          tamperedFields.map(t => `<tr><td><strong>${t.field}</strong></td><td>${t.original}</td><td style="color:#dc2626;font-weight:700;">${t.submitted}</td></tr>`).join("") +
+          `</tbody></table>`;
+      }
+      box.innerHTML = `<h4>${heading}</h4><p>${message}</p>${tableHtml}${hashVal ? `<span class="hash-pill"><strong>Checked SHA-256:</strong> ${hashVal}</span>` : ""}`;
+    }
+
+    function fillFields(data) {
+      $("cert_id").value = data.cert_id || "";
+      $("issue_date").value = data.issue_date || "";
+      $("studentName").value = data.name || "";
+      $("registerNo").value = data.registerNo || data.reg || "";
+      $("department").value = data.department || data.dept || "";
+      $("cgpa").value = data.cgpa !== undefined ? Number(data.cgpa).toFixed(2) : "";
+      $("signature").value = data.signature || "";
+    }
+
+    async function lookupCertificate(idOverride) {
+      const certId = (idOverride || $("lookupId").value).trim();
+      if (!certId) { alert("Enter a Certificate ID."); return; }
+      try {
+        const res = await fetch(`/api/certificates/${encodeURIComponent(certId)}`);
+        const data = await res.json();
+        if (!res.ok || !data.found) {
+          showResult("TAMPERED", "✕ Certificate Not Found", data.message || "No matching Certificate ID.");
+          return;
+        }
+        fillFields(data.certificate);
+        $("fileName").textContent = "Loaded from DB: " + certId;
+        verifyNow();
+      } catch (err) { alert("Server error: make sure app.py is running."); }
+    }
+
+    async function verifyNow() {
+      const cgpaRaw = $("cgpa").value.trim();
+      const cgpaNum = Number(cgpaRaw);
+      if (cgpaRaw === "" || !Number.isFinite(cgpaNum) || cgpaNum < 0 || cgpaNum > 10) {
+        alert("CGPA must be between 0.00 and 10.00."); return;
+      }
+      const payload = {
+        cert_id: $("cert_id").value.trim(),
+        issue_date: $("issue_date").value.trim(),
+        name: $("studentName").value.trim(),
+        reg: $("registerNo").value.trim(),
+        dept: $("department").value.trim(),
+        cgpa: cgpaNum.toFixed(2),
+        signature: $("signature").value.trim()
+      };
+      if (!payload.cert_id || !payload.issue_date || !payload.name || !payload.reg || !payload.dept || !payload.signature) {
+        alert("Please load or fill all required (*) fields."); return;
+      }
+      try {
+        const response = await fetch("/verify", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        const heading =
+          result.verdict === "VALID" ? "✓ VALID — Original Certificate"
+          : result.verdict === "REVOKED" ? "⚠ REVOKED — Cancelled by College"
+          : "✕ INVALID — Fake / Tampered Certificate";
+        showResult(result.verdict, heading, result.message, result.sha256_hash, result.tampered_fields);
+      } catch (err) { alert("Backend connection failed. Make sure app.py is running."); }
+    }
+
+    $("certificateFile").addEventListener("change", async (event) => {
+      const file = event.target.files[0]; if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        fillFields(parsed.certificate || parsed);
+        $("fileName").textContent = "Loaded: " + file.name;
+        $("resultBox").className = "result";
+      } catch (err) { alert("Unable to read JSON file: " + err.message); }
+    });
+
+    $("tamperBtn").addEventListener("click", () => {
+      const cgpaInput = $("cgpa");
+      const current = Number(cgpaInput.value || 8.2);
+      cgpaInput.value = current === 9.8 ? "8.20" : "9.80";
+      showResult("TAMPERED", "⚠ Demo Edit Applied", "CGPA altered! Click <strong>Verify with RSA Public Key</strong> to see exact field localization.");
+    });
+
+    $("verifyBtn").addEventListener("click", verifyNow);
+    $("resetBtn").addEventListener("click", () => {
+      ["lookupId", "cert_id", "issue_date", "studentName", "registerNo", "department", "cgpa", "signature"].forEach(id => $(id).value = "");
+      $("certificateFile").value = ""; $("fileName").textContent = "No file selected"; $("resultBox").className = "result";
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("cert_id")) {
+      $("lookupId").value = params.get("cert_id");
+      lookupCertificate(params.get("cert_id"));
+    }
+  </script>
+</body>
+</html>

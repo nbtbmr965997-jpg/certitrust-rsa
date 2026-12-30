@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard | Revocation & Audit Logs</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Inter', system-ui, sans-serif; background: #f8fafc; color: var(--ink); }
+    .topbar { background: #0f172a; color: #fff; padding: 15px 6%; display: flex; justify-content: space-between; align-items: center; }
+    .brand h1 { margin: 0; font-size: 16px; }
+    .brand p { margin: 2px 0 0; font-size: 11px; color: #94a3b8; }
+    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn { color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 600; padding: 8px 13px; border-radius: 8px; }
+    .nav-btn.active { background: rgba(59,130,246,0.22); color: #60a5fa; border: 1px solid rgba(96,165,250,0.35); }
+    .nav-btn.logout { background: rgba(239,68,68,0.18); color: #fca5a5; }
+    main { width: min(1180px, 92%); margin: 30px auto 60px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 24px; margin-bottom: 24px; box-shadow: 0 8px 24px rgba(15,23,42,0.05); }
+    h2 { margin: 0 0 6px; font-size: 19px; }
+    .sub { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--line); }
+    th { background: #f1f5f9; font-size: 11px; text-transform: uppercase; color: #475569; }
+    .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pill.active, .pill.valid { background: #dcfce7; color: #15803d; }
+    .pill.revoked { background: #fef3c7; color: #b45309; }
+    .pill.tampered { background: #fee2e2; color: #b91c1c; }
+    button { border: 0; border-radius: 7px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-revoke { background: #fee2e2; color: #dc2626; }
+    .btn-restore { background: #dcfce7; color: #15803d; }
+    .empty { color: var(--muted); font-size: 13px; padding: 12px 0; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><h1>CertiTrust RSA</h1><p>Admin Revocation Registry &amp; Verification Audit Logs</p></div>
+    <nav class="nav-links">
+      <a href="/" class="nav-btn">Issue Certificate</a>
+      <a href="/admin" class="nav-btn active">Revocation &amp; Audit Logs</a>
+      <a href="/verify-page" class="nav-btn">Public Verifier →</a>
+      <a href="/logout" class="nav-btn logout">Logout</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Issued Certificates &amp; Revocation Registry</h2>
+      <p class="sub">Revoking a certificate keeps its RSA signature intact, but the Public Verifier will immediately flag it as <strong>REVOKED by College</strong>.</p>
+      {% if certificates %}
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>Cert ID</th><th>Name</th><th>Reg No</th><th>Dept</th><th>CGPA</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {% for c in certificates %}
+            <tr>
+              <td><strong>{{ c.cert_id }}</strong></td>
+              <td>{{ c.name }}</td>
+              <td>{{ c.reg }}</td>
+              <td>{{ c.dept }}</td>
+              <td>{{ c.cgpa }}</td>
+              <td>
+                {% if c.status == 'REVOKED' %}
+                  <span class="pill revoked">REVOKED</span>
+                {% else %}
+                  <span class="pill active">ACTIVE</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if c.status == 'REVOKED' %}
+                  <button class="btn-restore" onclick="restoreCert('{{ c.cert_id }}')">Restore Active</button>
+                {% else %}
+                  <button class="btn-revoke" onclick="revokeCert('{{ c.cert_id }}')">Revoke</button>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="empty">No certificates issued yet. Go to <strong>Issue Certificate</strong> to create one.</div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Real-Time Verification Audit Log</h2>
+      <p class="sub">Tracks every verification attempt — including exact tampered fields caught by RSA verification.</p>
+      {% if logs %}
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>Time</th><th>Certificate ID</th><th>Verdict</th><th>Details / Tampered Fields</th></tr>
+          </thead>
+          <tbody>
+            {% for l in logs %}
+            <tr>
+              <td>{{ l.checked_at }}</td>
+              <td><strong>{{ l.cert_id }}</strong></td>
+              <td>
+                {% if l.result == 'VALID' %}
+                  <span class="pill valid">VALID</span>
+                {% elif l.result == 'REVOKED' %}
+                  <span class="pill revoked">REVOKED</span>
+                {% else %}
+                  <span class="pill tampered">TAMPERED</span>
+                {% endif %}
+              </td>
+              <td>{{ l.tampered_fields or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="empty">No verification checks recorded yet.</div>
+      {% endif %}
+    </section>
+  </main>
+
+  <script>
+    async function revokeCert(certId) {
+      const reason = prompt(`Enter reason for revoking ${certId}:`, "Disciplinary / Re-issued with correction");
+      if (reason === null) return;
+      const res = await fetch(`/api/certificates/${encodeURIComponent(certId)}/revoke`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason })
+      });
+      if (res.ok) location.reload(); else alert("Failed to revoke.");
+    }
+    async function restoreCert(certId) {
+      if (!confirm(`Restore ${certId} back to ACTIVE?`)) return;
+      const res = await fetch(`/api/certificates/${encodeURIComponent(certId)}/restore`, { method: "POST" });
+      if (res.ok) location.reload(); else alert("Failed to restore.");
+    }
+  </script>
+</body>
+</html>
