@@ -1,1 +1,72 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Login | CertiTrust RSA</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: 'Inter', system-ui, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+      min-height: 100vh; display: grid; place-items: center; padding: 20px;
+    }
+    .card {
+      background: #fff; width: min(410px, 100%); border-radius: 20px; padding: 34px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      display: grid; place-items: center; font-size: 20px; color: #fff;
+    }
+    .brand h1 { margin: 0; font-size: 19px; color: #0f172a; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+    .error {
+      background: #fef2f2; color: #dc2626; border: 1px solid #fecaca;
+      padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-bottom: 16px;
+    }
+    label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+    input {
+      width: 100%; padding: 12px 14px; margin-bottom: 16px; border: 1px solid #cbd5e1;
+      border-radius: 10px; font-size: 14px; outline: none; background: #f8fafc;
+    }
+    input:focus { border-color: #2563eb; background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+    button {
+      width: 100%; padding: 13px; border: 0; border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .hint {
+      margin-top: 18px; padding-top: 14px; border-top: 1px solid #e2e8f0;
+      font-size: 12px; color: #64748b; text-align: center;
+    }
+    .hint a { color: #2563eb; font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <div class="brand-icon">🔐</div>
+      <div>
+        <h1>CertiTrust RSA</h1>
+        <p>Tamper-Localized Academic Verification</p>
+      </div>
+    </div>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <form method="POST" action="/login">
+      <label for="username">Admin Username</label>
+      <input type="text" id="username" name="username" placeholder="Enter username" required autofocus />
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" placeholder="Enter password" required />
+      <button type="submit">Sign In to Issuer Portal →</button>
+    </form>
+    <div class="hint">
+      HR / Student? <a href="/verify-page">Go to Public Verifier →</a>
+    </div>
+  </div>
+</body>
+</html>
